@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄罗斯方块 Tetris</title>
+    <style>
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-game: #0f0f23;
+            --text-primary: #eaeaea;
+            --text-secondary: #a0a0a0;
+            --accent: #e94560;
+            --accent-secondary: #0f3460;
+            --block-i: #00d4ff;
+            --block-o: #ffd700;
+            --block-t: #9b59b6;
+            --block-s: #2ecc71;
+            --block-z: #e74c3c;
+            --block-j: #3498db;
+            --block-l: #e67e22;
+            --border-color: #333355;
+            --button-bg: #e94560;
+            --button-hover: #ff6b6b;
+        }
+
+        .theme-retro {
+            --bg-primary: #2c3e50;
+            --bg-secondary: #34495e;
+            --bg-game: #1a252f;
+            --text-primary: #ecf0f1;
+            --text-secondary: #bdc3c7;
+            --accent: #e74c3c;
+            --accent-secondary: #c0392b;
+            --block-i: #3498db;
+            --block-o: #f1c40f;
+            --block-t: #9b59b6;
+            --block-s: #2ecc71;
+            --block-z: #e74c3c;
+            --block-j: #2980b9;
+            --block-l: #e67e22;
+            --border-color: #2c3e50;
+            --button-bg: #e74c3c;
+            --button-hover: #c0392b;
+        }
+
+        .theme-cyberpunk {
+            --bg-primary: #0d0221;
+            --bg-secondary: #1a0a2e;
+            --bg-game: #150a2e;
+            --text-primary: #ff2a6d;
+            --text-secondary: #05d9e8;
+            --accent: #ff2a6d;
+            --accent-secondary: #d1f7ff;
+            --block-i: #05d9e8;
+            --block-o: #ff2a6d;
+            --block-t: #d1f7ff;
+            --block-s: #01ffc3;
+            --block-z: #ffb800;
+            --block-j: #7700a6;
+            --block-l: #ff7700;
+            --border-color: #2d1b4e;
+            --button-bg: #ff2a6d;
+            --button-hover: #ff5c8d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 30px;
+            padding: 20px;
+            max-width: 800px;
+        }
+
+        .game-board-wrapper {
+            background: var(--bg-game);
+            border: 3px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+        }
+
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(10, 30px);
+            grid-template-rows: repeat(20, 30px);
+            gap: 1px;
+            background: var(--border-color);
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            background: var(--bg-game);
+        }
+
+        .cell.filled {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .cell.I { background: var(--block-i); box-shadow: inset 0 0 10px rgba(0, 212, 255, 0.5); }
+        .cell.O { background: var(--block-o); box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.5); }
+        .cell.T { background: var(--block-t); box-shadow: inset 0 0 10px rgba(155, 89, 182, 0.5); }
+        .cell.S { background: var(--block-s); box-shadow: inset 0 0 10px rgba(46, 204, 113, 0.5); }
+        .cell.Z { background: var(--block-z); box-shadow: inset 0 0 10px rgba(231, 76, 60, 0.5); }
+        .cell.J { background: var(--block-j); box-shadow: inset 0 0 10px rgba(52, 152, 219, 0.5); }
+        .cell.L { background: var(--block-l); box-shadow: inset 0 0 10px rgba(230, 126, 34, 0.5); }
+        .cell.ghost { opacity: 0.3; }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 180px;
+        }
+
+        .panel-box {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .score-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent);
+        }
+
+        .high-score-value {
+            font-size: 20px;
+            color: var(--text-primary);
+        }
+
+        .difficulty-select {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .difficulty-btn {
+            padding: 10px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 5px;
+            background: var(--bg-game);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .difficulty-btn:hover {
+            border-color: var(--accent);
+            background: var(--accent-secondary);
+        }
+
+        .difficulty-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .theme-select {
+            display: flex;
+            gap: 10px;
+        }
+
+        .theme-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .theme-btn.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .theme-btn.default { background: linear-gradient(135deg, #1a1a2e, #e94560); }
+        .theme-btn.retro { background: linear-gradient(135deg, #2c3e50, #e74c3c); }
+        .theme-btn.cyberpunk { background: linear-gradient(135deg, #0d0221, #ff2a6d); }
+
+        .control-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .game-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            background: var(--button-bg);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .game-btn:hover {
+            background: var(--button-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        .game-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-btn.pause {
+            background: var(--accent-secondary);
+        }
+
+        .game-status {
+            text-align: center;
+            padding: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--accent);
+            min-height: 44px;
+        }
+
+        .next-piece-preview {
+            display: grid;
+            grid-template-columns: repeat(4, 20px);
+            grid-template-rows: repeat(4, 20px);
+            gap: 1px;
+            background: var(--border-color);
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .next-cell {
+            width: 20px;
+            height: 20px;
+            background: var(--bg-game);
+        }
+
+        .next-cell.filled {
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+
+        .level-info {
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .lines-info {
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+
+            #game-board {
+                grid-template-columns: repeat(10, 25px);
+                grid-template-rows: repeat(20, 25px);
+            }
+
+            .cell {
+                width: 25px;
+                height: 25px;
+            }
+
+            .side-panel {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                min-width: auto;
+            }
+
+            .panel-box {
+                padding: 10px;
+            }
+        }
+
+        @keyframes lineClear {
+            0% { transform: scaleX(1); opacity: 1; }
+            50% { transform: scaleX(1.1); background: white; }
+            100% { transform: scaleX(0); opacity: 0; }
+        }
+
+        .line-clearing {
+            animation: lineClear 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-board-wrapper">
+            <div id="game-board"></div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-box">
+                <div class="panel-title">下一个方块</div>
+                <div id="next-piece" class="next-piece-preview"></div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title">当前分数</div>
+                <div id="score" class="score-value">0</div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title">最高分</div>
+                <div id="high-score" class="high-score-value">0</div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title">等级</div>
+                <div id="level" class="level-info">1</div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title">消除行数</div>
+                <div id="lines" class="lines-info">0</div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title">难度</div>
+                <div class="difficulty-select">
+                    <button class="difficulty-btn active" data-speed="1000" data-difficulty="easy">简单 (1.0s)</button>
+                    <button class="difficulty-btn" data-speed="700" data-difficulty="medium">中等 (0.7s)</button>
+                    <button class="difficulty-btn" data-speed="400" data-difficulty="hard">困难 (0.4s)</button>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title">主题皮肤</div>
+                <div class="theme-select">
+                    <button class="theme-btn default active" data-theme="default" title="默认风格"></button>
+                    <button class="theme-btn retro" data-theme="retro" title="复古像素风"></button>
+                    <button class="theme-btn cyberpunk" data-theme="cyberpunk" title="赛博朋克风"></button>
+                </div>
+            </div>
+
+            <div class="game-status" id="game-status">点击开始游戏</div>
+
+            <div class="control-buttons">
+                <button id="start-btn" class="game-btn">开始游戏</button>
+                <button id="pause-btn" class="game-btn pause" disabled>暂停</button>
+                <button id="restart-btn" class="game-btn" disabled>重新开始</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const COLS = 10;
+        const ROWS = 20;
+        const SHAPES = {
+            I: { shape: [[1,1,1,1]], color: 'I' },
+            O: { shape: [[1,1],[1,1]], color: 'O' },
+            T: { shape: [[0,1,0],[1,1,1]], color: 'T' },
+            S: { shape: [[0,1,1],[1,1,0]], color: 'S' },
+            Z: { shape: [[1,1,0],[0,1,1]], color: 'Z' },
+            J: { shape: [[1,0,0],[1,1,1]], color: 'J' },
+            L: { shape: [[0,0,1],[1,1,1]], color: 'L' }
+        };
+
+        const SCORES = {
+            1: 100,
+            2: 300,
+            3: 500,
+            4: 800
+        };
+
+        class TetrisGame {
+            constructor() {
+                this.board = [];
+                this.currentPiece = null;
+                this.currentX = 0;
+                this.currentY = 0;
+                this.score = 0;
+                this.highScore = parseInt(localStorage.getItem('tetrisHighScore')) || 0;
+                this.level = 1;
+                this.lines = 0;
+                this.gameInterval = null;
+                this.gameSpeed = 1000;
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.nextPiece = null;
+                this.currentTheme = localStorage.getItem('tetrisTheme') || 'default';
+
+                this.initBoard();
+                this.initDOM();
+                this.initEventListeners();
+                this.updateHighScoreDisplay();
+                this.applyTheme(this.currentTheme);
+            }
+
+            initBoard() {
+                this.board = [];
+                for (let r = 0; r < ROWS; r++) {
+                    this.board[r] = [];
+                    for (let c = 0; c < COLS; c++) {
+                        this.board[r][c] = 0;
+                    }
+                }
+            }
+
+            initDOM() {
+                this.boardEl = document.getElementById('game-board');
+                this.scoreEl = document.getElementById('score');
+                this.highScoreEl = document.getElementById('high-score');
+                this.levelEl = document.getElementById('level');
+                this.linesEl = document.getElementById('lines');
+                this.statusEl = document.getElementById('game-status');
+                this.nextPieceEl = document.getElementById('next-piece');
+                this.startBtn = document.getElementById('start-btn');
+                this.pauseBtn = document.getElementById('pause-btn');
+                this.restartBtn = document.getElementById('restart-btn');
+
+                this.boardEl.innerHTML = '';
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        this.boardEl.appendChild(cell);
+                    }
+                }
+
+                this.nextPieceEl.innerHTML = '';
+                for (let r = 0; r < 4; r++) {
+                    for (let c = 0; c < 4; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'next-cell';
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        this.nextPieceEl.appendChild(cell);
+                    }
+                }
+            }
+
+            initEventListeners() {
+                this.startBtn.addEventListener('click', () => this.startGame());
+                this.pauseBtn.addEventListener('click', () => this.togglePause());
+                this.restartBtn.addEventListener('click', () => this.restartGame());
+
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        if (this.isPlaying) return;
+                        document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.gameSpeed = parseInt(e.target.dataset.speed);
+                    });
+                });
+
+                document.querySelectorAll('.theme-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const theme = e.target.dataset.theme;
+                        document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.applyTheme(theme);
+                    });
+                });
+
+                document.addEventListener('keydown', (e) => this.handleKeyDown(e));
+            }
+
+            applyTheme(theme) {
+                document.body.classList.remove('theme-retro', 'theme-cyberpunk');
+                if (theme !== 'default') {
+                    document.body.classList.add(`theme-${theme}`);
+                }
+                this.currentTheme = theme;
+                localStorage.setItem('tetrisTheme', theme);
+            }
+
+            handleKeyDown(e) {
+                if (!this.isPlaying || this.isPaused) {
+                    if (e.key === 'Enter' && !this.isPlaying) {
+                        this.startGame();
+                    }
+                    return;
+                }
+
+                switch(e.key) {
+                    case 'ArrowLeft':
+                        this.movePiece(-1, 0);
+                        break;
+                    case 'ArrowRight':
+                        this.movePiece(1, 0);
+                        break;
+                    case 'ArrowDown':
+                        this.movePiece(0, 1);
+                        break;
+                    case 'ArrowUp':
+                        this.rotatePiece();
+                        break;
+                    case ' ':
+                        this.hardDrop();
+                        break;
+                    case 'p':
+                    case 'P':
+                        this.togglePause();
+                        break;
+                }
+            }
+
+            startGame() {
+                if (this.isPlaying) return;
+
+                this.initBoard();
+                this.score = 0;
+                this.level = 1;
+                this.lines = 0;
+                this.isPlaying = true;
+                this.isPaused = false;
+
+                this.updateScoreDisplay();
+                this.updateLevelDisplay();
+                this.updateLinesDisplay();
+
+                this.startBtn.disabled = true;
+                this.pauseBtn.disabled = false;
+                this.restartBtn.disabled = false;
+
+                this.statusEl.textContent = '游戏进行中';
+                this.nextPiece = this.randomPiece();
+                this.spawnPiece();
+                this.startGameLoop();
+            }
+
+            restartGame() {
+                this.stopGameLoop();
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.initBoard();
+                this.renderBoard();
+
+                this.score = 0;
+                this.level = 1;
+                this.lines = 0;
+                this.updateScoreDisplay();
+                this.updateLevelDisplay();
+                this.updateLinesDisplay();
+
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                this.restartBtn.disabled = true;
+
+                this.statusEl.textContent = '点击开始游戏';
+            }
+
+            togglePause() {
+                if (!this.isPlaying) return;
+
+                this.isPaused = !this.isPaused;
+
+                if (this.isPaused) {
+                    this.stopGameLoop();
+                    this.statusEl.textContent = '游戏暂停';
+                    this.pauseBtn.textContent = '继续';
+                } else {
+                    this.startGameLoop();
+                    this.statusEl.textContent = '游戏进行中';
+                    this.pauseBtn.textContent = '暂停';
+                }
+            }
+
+            startGameLoop() {
+                this.gameInterval = setInterval(() => this.tick(), this.gameSpeed);
+            }
+
+            stopGameLoop() {
+                if (this.gameInterval) {
+                    clearInterval(this.gameInterval);
+                    this.gameInterval = null;
+                }
+            }
+
+            tick() {
+                if (!this.movePiece(0, 1)) {
+                    this.lockPiece();
+                    this.clearLines();
+                    this.spawnPiece();
+                }
+            }
+
+            randomPiece() {
+                const types = Object.keys(SHAPES);
+                const type = types[Math.floor(Math.random() * types.length)];
+                return { ...SHAPES[type] };
+            }
+
+            spawnPiece() {
+                this.currentPiece = this.nextPiece || this.randomPiece();
+                this.nextPiece = this.randomPiece();
+                this.currentX = Math.floor((COLS - this.currentPiece.shape[0].length) / 2);
+                this.currentY = 0;
+
+                if (!this.isValidPosition(this.currentX, this.currentY, this.currentPiece.shape)) {
+                    this.gameOver();
+                    return false;
+                }
+
+                this.renderNextPiece();
+                this.renderBoard();
+                return true;
+            }
+
+            renderNextPiece() {
+                const cells = this.nextPieceEl.querySelectorAll('.next-cell');
+                cells.forEach(cell => cell.className = 'next-cell');
+
+                const shape = this.nextPiece.shape;
+                const offsetX = Math.floor((4 - shape[0].length) / 2);
+                const offsetY = Math.floor((4 - shape.length) / 2);
+
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) {
+                            const idx = (r + offsetY) * 4 + (c + offsetX);
+                            if (cells[idx]) {
+                                cells[idx].classList.add('filled', this.nextPiece.color);
+                            }
+                        }
+                    }
+                }
+            }
+
+            movePiece(dx, dy) {
+                if (!this.isValidPosition(this.currentX + dx, this.currentY + dy, this.currentPiece.shape)) {
+                    return false;
+                }
+                this.currentX += dx;
+                this.currentY += dy;
+                this.renderBoard();
+                return true;
+            }
+
+            rotatePiece() {
+                const shape = this.currentPiece.shape;
+                const rows = shape.length;
+                const cols = shape[0].length;
+                const rotated = [];
+
+                for (let c = 0; c < cols; c++) {
+                    rotated[c] = [];
+                    for (let r = rows - 1; r >= 0; r--) {
+                        rotated[c][rows - 1 - r] = shape[r][c];
+                    }
+                }
+
+                if (this.isValidPosition(this.currentX, this.currentY, rotated)) {
+                    this.currentPiece.shape = rotated;
+                    this.renderBoard();
+                }
+            }
+
+            hardDrop() {
+                while (this.movePiece(0, 1)) {
+                    this.score += 2;
+                }
+                this.updateScoreDisplay();
+            }
+
+            isValidPosition(x, y, shape) {
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) {
+                            const newX = x + c;
+                            const newY = y + r;
+
+                            if (newX < 0 || newX >= COLS || newY >= ROWS) {
+                                return false;
+                            }
+
+                            if (newY >= 0 && this.board[newY][newX]) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+
+            lockPiece() {
+                const shape = this.currentPiece.shape;
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) {
+                            const y = this.currentY + r;
+                            const x = this.currentX + c;
+                            if (y >= 0 && y < ROWS && x >= 0 && x < COLS) {
+                                this.board[y][x] = this.currentPiece.color;
+                            }
+                        }
+                    }
+                }
+            }
+
+            clearLines() {
+                let linesCleared = 0;
+
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    if (this.board[r].every(cell => cell !== 0)) {
+                        this.board.splice(r, 1);
+                        this.board.unshift(Array(COLS).fill(0));
+                        linesCleared++;
+                        r++;
+                    }
+                }
+
+                if (linesCleared > 0) {
+                    this.score += SCORES[linesCleared] || 0;
+                    this.lines += linesCleared;
+                    this.level = Math.floor(this.lines / 10) + 1;
+
+                    if (this.level > 1) {
+                        this.gameSpeed = Math.max(100, this.gameSpeed - 50 * (this.level - 1));
+                        this.stopGameLoop();
+                        this.startGameLoop();
+                    }
+
+                    this.updateScoreDisplay();
+                    this.updateLevelDisplay();
+                    this.updateLinesDisplay();
+
+                    if (this.score > this.highScore) {
+                        this.highScore = this.score;
+                        localStorage.setItem('tetrisHighScore', this.highScore);
+                        this.updateHighScoreDisplay();
+                    }
+                }
+            }
+
+            gameOver() {
+                this.isPlaying = false;
+                this.stopGameLoop();
+                this.statusEl.textContent = '游戏结束！';
+
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                this.restartBtn.disabled = false;
+            }
+
+            renderBoard() {
+                const cells = this.boardEl.querySelectorAll('.cell');
+
+                cells.forEach(cell => {
+                    const r = parseInt(cell.dataset.row);
+                    const c = parseInt(cell.dataset.col);
+                    cell.className = 'cell';
+
+                    if (this.board[r][c]) {
+                        cell.classList.add('filled', this.board[r][c]);
+                    }
+                });
+
+                if (this.currentPiece && this.isPlaying) {
+                    const shape = this.currentPiece.shape;
+
+                    for (let r = 0; r < shape.length; r++) {
+                        for (let c = 0; c < shape[r].length; c++) {
+                            if (shape[r][c]) {
+                                const y = this.currentY + r;
+                                const x = this.currentX + c;
+                                if (y >= 0 && y < ROWS && x >= 0 && x < COLS) {
+                                    const idx = y * COLS + x;
+                                    if (cells[idx]) {
+                                        cells[idx].classList.add('filled', this.currentPiece.color);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            updateScoreDisplay() {
+                this.scoreEl.textContent = this.score;
+            }
+
+            updateHighScoreDisplay() {
+                this.highScoreEl.textContent = this.highScore;
+            }
+
+            updateLevelDisplay() {
+                this.levelEl.textContent = this.level;
+            }
+
+            updateLinesDisplay() {
+                this.linesEl.textContent = this.lines;
+            }
+        }
+
+        const game = new TetrisGame();
+    </script>
+</body>
+</html>
